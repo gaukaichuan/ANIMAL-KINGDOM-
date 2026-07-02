@@ -238,6 +238,14 @@ test('run map stylesheet includes pulse and biome atmosphere classes', async () 
   assert.match(css, /\.kob-run-line\b/);
 });
 
+test('run map stylesheet keeps the board from overflowing side panels', async () => {
+  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+
+  assert.match(css, /\.kob-run-side-card,\s*\n\.kob-run-board-card[\s\S]*?min-width:\s*0;/i);
+  assert.match(css, /\.kob-run-map-grid[\s\S]*?grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\);/i);
+  assert.match(css, /\.kob-route-preview\b/);
+});
+
 test('run map render switches biome class and heading for non-forest expeditions', () => {
   const state = createInitialAppState();
   state.screen = 'map';

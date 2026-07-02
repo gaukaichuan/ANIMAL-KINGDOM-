@@ -176,6 +176,32 @@ function renderMapNodePreview(node) {
   `;
 }
 
+function renderRoutePreview(nodes) {
+  if (!nodes.length) {
+    return '';
+  }
+
+  return `
+    <div class="kob-route-preview">
+      ${nodes.map((node) => {
+        const meta = nodeTypeMeta(node.type);
+        return `
+          <article class="kob-route-preview-card">
+            <div class="kob-run-node-head">
+              <span class="kob-run-node-icon">${meta.icon}</span>
+              <div>
+                <strong>${node.label}</strong>
+                <span>${meta.label} - ${difficultyStars(node.difficulty ?? 1)}</span>
+              </div>
+            </div>
+            ${renderMapNodePreview(node)}
+          </article>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function renderBossPreview(run) {
   const bossNode = run.map.find((node) => node.type === 'boss');
   const biomeTheme = run.biomeTheme ?? getBiomeTheme(run.biome);
@@ -242,7 +268,7 @@ function renderRunPathLines(map) {
       return `
         <div
           class="kob-run-line${isActiveRoute ? ' is-active' : ''}"
-          style="left:${fromDepth * 170 + 118}px; top:${fromLane * 138 + 78}px; width:${length * 170}px; transform:rotate(${angle}deg);"
+          style="left:${fromDepth * 124 + 62}px; top:${fromLane * 116 + 52}px; width:${length * 124}px; transform:rotate(${angle}deg);"
         ></div>
       `;
     });
@@ -711,16 +737,16 @@ function renderMap(state) {
                   <div class="kob-run-node-head">
                     <span class="kob-run-node-icon">${meta.icon}</span>
                     <div>
-                      <strong>${meta.icon} ${node.label}</strong>
-                      <span>${meta.label} • ${difficultyStars(node.difficulty ?? 1)}</span>
+                      <strong>${node.label}</strong>
+                      <span>${meta.label}</span>
                     </div>
                   </div>
-                  ${renderMapNodePreview(node)}
                   ${isActive ? `<button class="kob-primary" data-action="choose-node" data-id="${node.id}">${actionLabel}</button>` : ''}
                 </article>
               `;
             }).join('')}
           </div>
+          ${renderRoutePreview(available)}
         </main>
         <aside class="kob-run-side-card">
           ${renderBossPreview(run)}
