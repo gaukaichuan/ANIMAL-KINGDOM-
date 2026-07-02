@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: animal-kingdom
+    env: static
+    buildCommand: ""
+    staticPublishPath: .

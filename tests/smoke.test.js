@@ -266,3 +266,11 @@ test('run map render switches biome class and heading for non-forest expeditions
   assert.match(html, /Scorpion Crown/i);
   assert.match(html, /Sand Sprinter/i);
 });
+
+test('render deployment config publishes the static site from the repo root', async () => {
+  const renderYaml = await readFile(new URL('../render.yaml', import.meta.url), 'utf8');
+
+  assert.match(renderYaml, /env:\s*static/i);
+  assert.match(renderYaml, /buildCommand:\s*["']{2}/i);
+  assert.match(renderYaml, /staticPublishPath:\s*\.\/?/i);
+});
