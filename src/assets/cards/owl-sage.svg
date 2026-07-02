@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#e1d8ff"/>
+      <stop offset="100%" stop-color="#9984e0"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" rx="28" fill="url(#bg)"/>
+  <circle cx="70" cy="60" r="15" fill="#fffdf8" opacity="0.35"/>
+  <circle cx="324" cy="190" r="12" fill="#fffdf8" opacity="0.22"/>
+  <path d="M24 194c54-18 110-18 174 2 70 22 124 18 178-10v74H24z" fill="#b19aed"/>
+  <g transform="translate(94 24)">
+    <ellipse cx="108" cy="168" rx="82" ry="16" fill="#7f69bb" opacity="0.28"/>
+    <path d="M58 60 84 24l20 32" fill="#cab8ff" stroke="#47386d" stroke-linejoin="round" stroke-width="10"/>
+    <path d="M118 60 144 24l20 32" fill="#cab8ff" stroke="#47386d" stroke-linejoin="round" stroke-width="10"/>
+    <ellipse cx="102" cy="104" rx="72" ry="64" fill="#aa92ea" stroke="#47386d" stroke-width="12"/>
+    <circle cx="78" cy="98" r="26" fill="#fff8ef" stroke="#47386d" stroke-width="8"/>
+    <circle cx="126" cy="98" r="26" fill="#fff8ef" stroke="#47386d" stroke-width="8"/>
+    <circle cx="78" cy="98" r="10" fill="#47386d"/>
+    <circle cx="126" cy="98" r="10" fill="#47386d"/>
+    <path d="m102 106 12 14H90z" fill="#ffd98c" stroke="#47386d" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M88 132q14 10 28 0" fill="none" stroke="#47386d" stroke-linecap="round" stroke-width="7"/>
+    <path d="M50 156q52-20 104 0" fill="none" stroke="#47386d" stroke-linecap="round" stroke-width="10"/>
+    <path d="M166 126q26-4 44 20-24 12-48 8z" fill="#e3dbff" stroke="#47386d" stroke-linejoin="round" stroke-width="8"/>
+    <circle cx="176" cy="58" r="14" fill="#fff1be" stroke="#47386d" stroke-width="6"/>
+    <path d="M176 34v-12M196 58h12M188 40l8-8M160 42l-8-8" fill="none" stroke="#47386d" stroke-linecap="round" stroke-width="5"/>
+  </g>
+  <g fill="#fff7da" stroke="#47386d" stroke-linejoin="round" stroke-width="6">
+    <path d="m286 62 6 12 14 2-10 8 3 12-13-7-11 7 2-12-9-8 13-2z"/>
+    <circle cx="314" cy="100" r="8"/>
+  </g>
+</svg>
