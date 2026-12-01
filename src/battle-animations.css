@@ -1,0 +1,90 @@
+/* Battle entrance and idle motion */
+.kob-clean-battle {
+  animation: battle-arrive 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.kob-sts-enemy,
+.kob-sts-field,
+.kob-sts-hand,
+.kob-sts-sidebar {
+  animation: battle-fade-up 480ms ease-out both;
+}
+
+.kob-sts-field { animation-delay: 80ms; }
+.kob-sts-hand { animation-delay: 140ms; }
+.kob-sts-sidebar { animation-delay: 200ms; }
+
+.kob-sts-enemy h2 {
+  transform-origin: center bottom;
+  animation: beast-breathe 3s ease-in-out 520ms infinite;
+}
+
+.kob-sts-unit:not(.kob-slot-empty) {
+  animation: unit-summon 520ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.kob-sts-unit:not(.kob-slot-empty):hover {
+  transform: translateY(-5px) scale(1.025);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28), 0 0 18px rgba(241, 209, 118, 0.2);
+}
+
+.kob-hand .kob-card {
+  animation: card-deal 480ms cubic-bezier(0.18, 0.75, 0.25, 1) both;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.kob-hand .kob-card:nth-child(2) { animation-delay: 55ms; }
+.kob-hand .kob-card:nth-child(3) { animation-delay: 110ms; }
+.kob-hand .kob-card:nth-child(4) { animation-delay: 165ms; }
+.kob-hand .kob-card:nth-child(5) { animation-delay: 220ms; }
+
+.kob-hand .kob-card:hover:not(.is-disabled) {
+  transform: translateY(-9px) rotate(-1deg);
+  box-shadow: 0 20px 34px rgba(8, 6, 3, 0.38), 0 0 22px rgba(241, 209, 118, 0.24);
+  filter: saturate(1.08);
+}
+
+.kob-hand .kob-card:active:not(.is-disabled) {
+  transform: translateY(-2px) scale(0.98);
+}
+
+@keyframes battle-arrive {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes battle-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes beast-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.015); }
+}
+
+@keyframes unit-summon {
+  0% { opacity: 0; transform: translateY(18px) scale(0.88); }
+  70% { opacity: 1; transform: translateY(-3px) scale(1.035); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes card-deal {
+  from { opacity: 0; transform: translateY(22px) rotate(2deg) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kob-clean-battle,
+  .kob-sts-enemy,
+  .kob-sts-field,
+  .kob-sts-hand,
+  .kob-sts-sidebar,
+  .kob-sts-enemy h2,
+  .kob-sts-unit:not(.kob-slot-empty),
+  .kob-hand .kob-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
