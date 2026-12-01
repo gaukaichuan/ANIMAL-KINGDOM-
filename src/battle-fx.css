@@ -1,0 +1,72 @@
+/* Card-style enemy portrait and impact effects */
+.kob-sts-enemy { justify-items: center; }
+.kob-enemy-card {
+  --enemy-glow: rgba(235, 136, 66, 0.3);
+  position: relative; isolation: isolate; overflow: hidden;
+  width: min(390px, 100%); padding: 16px;
+  border: 1px solid rgba(255, 226, 173, 0.34); border-radius: 24px;
+  color: #fff3da; text-align: left;
+  background: linear-gradient(155deg, rgba(91, 48, 34, .98), rgba(32, 24, 23, .98) 72%);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, .3), 0 0 24px var(--enemy-glow);
+}
+.kob-enemy-card.is-elite { --enemy-glow: rgba(198, 92, 63, .42); }
+.kob-enemy-card.is-boss { --enemy-glow: rgba(227, 173, 73, .48); }
+.kob-enemy-card-header, .kob-enemy-health-labels { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kob-enemy-card-title h2 { margin: 3px 0 0; font-size: clamp(1.35rem, 4vw, 1.8rem); }
+.kob-enemy-tier, .kob-enemy-health-labels span, .kob-enemy-intent-copy small {
+  color: #e7c787; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+}
+.kob-enemy-crown { font-size: 1.4rem; }
+.kob-enemy-card-art {
+  position: relative; display: grid; place-items: center; height: 170px; margin: 14px 0; overflow: hidden;
+  border: 1px solid rgba(255, 231, 183, .14); border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 70%, var(--enemy-glow), transparent 58%), linear-gradient(145deg, rgba(231, 169, 99, .18), rgba(26, 19, 20, .7));
+}
+.kob-enemy-portrait { position: relative; z-index: 1; font-size: 7rem; line-height: 1; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .5)); animation: beast-breathe 2.8s ease-in-out infinite; }
+.kob-enemy-art-glow { position: absolute; width: 140px; height: 140px; border-radius: 50%; background: var(--enemy-glow); filter: blur(28px); animation: enemy-aura 2.4s ease-in-out infinite alternate; }
+.kob-enemy-health { display: grid; gap: 7px; }
+.kob-enemy-health-labels strong { font-size: .9rem; }
+.kob-enemy-health-track { height: 10px; overflow: hidden; border-radius: 999px; background: rgba(0, 0, 0, .45); }
+.kob-enemy-health-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a43c31, #f0794d, #ffca70); box-shadow: 0 0 12px rgba(255, 112, 71, .45); transition: width 350ms ease; }
+.kob-enemy-intent-card { display: flex; align-items: center; gap: 10px; margin-top: 13px; padding: 10px 12px; border: 1px solid rgba(255, 213, 127, .2); border-radius: 14px; background: rgba(255, 205, 104, .1); }
+.kob-enemy-intent-icon { font-size: 1.25rem; }
+.kob-enemy-intent-copy { display: grid; gap: 2px; }
+.kob-enemy-intent-copy strong { font-size: .9rem; }
+.kob-enemy-status { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; color: #e5d6bd; font-size: .78rem; }
+.kob-clean-battle { position: relative; }
+.kob-combat-effect {
+  position: absolute; z-index: 5; top: 24%; left: 50%; display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border: 1px solid rgba(255, 239, 191, .72); border-radius: 999px;
+  color: #fff6db; background: rgba(43, 26, 20, .92); box-shadow: 0 0 28px rgba(255, 182, 91, .48);
+  pointer-events: none; white-space: nowrap;
+}
+.kob-combat-effect-icon { font-size: 1.55rem; }
+.kob-combat-effect strong { font-size: .85rem; letter-spacing: .08em; }
+.effect-bite { animation: bite-lunge 760ms cubic-bezier(.2, .8, .25, 1) both; }
+.effect-slash { animation: slash-impact 720ms ease-out both; }
+.effect-poison { color: #eaffbd; box-shadow: 0 0 28px rgba(113, 227, 105, .5); animation: poison-pop 780ms ease-out both; }
+.effect-gust { box-shadow: 0 0 28px rgba(116, 218, 255, .5); animation: gust-sweep 760ms ease-out both; }
+.effect-arcane { color: #f5e5ff; box-shadow: 0 0 28px rgba(195, 126, 255, .5); animation: arcane-pop 800ms ease-out both; }
+.effect-summon { animation: summon-pop 720ms cubic-bezier(.2, .8, .25, 1) both; }
+.effect-equip { animation: equip-flash 720ms ease-out both; }
+.kob-enemy-card.is-hit { animation: enemy-hit 480ms ease-out both; }
+.kob-enemy-card.hit-bite::after, .kob-enemy-card.hit-slash::after, .kob-enemy-card.hit-poison::after, .kob-enemy-card.hit-gust::after, .kob-enemy-card.hit-arcane::after {
+  position: absolute; z-index: 3; top: 42%; left: 50%; color: #fff4d8; font-size: 3rem;
+  text-shadow: 0 0 18px #ff5a37; pointer-events: none; animation: impact-flash 480ms ease-out both;
+}
+.kob-enemy-card.hit-bite::after { content: "🦷"; }
+.kob-enemy-card.hit-slash::after { content: "✦"; }
+.kob-enemy-card.hit-poison::after { content: "☠"; }
+.kob-enemy-card.hit-gust::after { content: "〰"; }
+.kob-enemy-card.hit-arcane::after { content: "✧"; }
+@keyframes enemy-aura { from { opacity: .5; transform: scale(.84); } to { opacity: .95; transform: scale(1.14); } }
+@keyframes enemy-hit { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(-10px) rotate(-1deg); } 38% { transform: translateX(8px) rotate(1deg); } 58% { transform: translateX(-5px); } 78% { transform: translateX(3px); } }
+@keyframes impact-flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(-25deg); } 35% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(12deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.7) rotate(25deg); } }
+@keyframes bite-lunge { 0% { opacity: 0; transform: translate(-50%, 32px) scale(.55) rotate(-8deg); } 25% { opacity: 1; transform: translate(-50%, -5px) scale(1.18) rotate(4deg); } 48% { transform: translate(-50%, 4px) scale(.95) rotate(-2deg); } 100% { opacity: 0; transform: translate(-50%, -28px) scale(.8); } }
+@keyframes slash-impact { 0% { opacity: 0; transform: translate(-50%, 20px) rotate(-12deg) scale(.65); } 32% { opacity: 1; transform: translate(-50%, -5px) rotate(7deg) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -24px) rotate(14deg) scale(.9); } }
+@keyframes poison-pop { 0% { opacity: 0; transform: translate(-50%, 18px) scale(.6); } 30% { opacity: 1; transform: translate(-50%, -4px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -32px) scale(.9); } }
+@keyframes gust-sweep { 0% { opacity: 0; transform: translate(-75%, 10px) skewX(-18deg); } 30% { opacity: 1; transform: translate(-40%, -5px) skewX(8deg); } 100% { opacity: 0; transform: translate(20%, -24px) skewX(18deg); } }
+@keyframes arcane-pop { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.4) rotate(-15deg); } 35% { opacity: 1; transform: translate(-50%, -4px) scale(1.15) rotate(8deg); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.8) rotate(25deg); } }
+@keyframes summon-pop { 0% { opacity: 0; transform: translate(-50%, 24px) scale(.45); } 40% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(.9); } }
+@keyframes equip-flash { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 35% { opacity: 1; transform: translate(-50%, -3px) scale(1.08); } 100% { opacity: 0; transform: translate(-50%, -20px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .kob-enemy-portrait, .kob-enemy-art-glow, .kob-combat-effect, .kob-enemy-card.is-hit { animation: none !important; transition: none !important; } }
