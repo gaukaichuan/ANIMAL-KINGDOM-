@@ -38,8 +38,10 @@ const TYPE_EFFECTS = {
   equipment: { animation: 'equip', icon: '🛡️', label: 'EQUIPPED!' },
 };
 
-let dragCardIndex = null;
+const app = document.querySelector('#app');
+let draggedCardIndex = null;
 let effectTimer = null;
+let enhancementFrame = null;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -48,30 +50,35 @@ function el(tag, className, text) {
   return node;
 }
 
-function readEnemyCard(section) {
+function readEnemy(section) {
   const name = section.querySelector('h2')?.textContent?.trim() ?? 'Unknown foe';
   const meta = ENEMIES[name] ?? { id: 'unknown', portrait: '🐾', tier: 'normal' };
   const hpText = section.querySelector('.kob-sts-stat')?.textContent ?? '';
   const [, hp = '0', maxHp = '1'] = hpText.match(/(\d+)\s*\/\s*(\d+)/) ?? [];
-  const intentText = section.querySelector('.kob-sts-intent p')?.textContent?.trim() ?? 'Waiting';
-  const statusText = section.querySelector('.kob-sts-status')?.textContent ?? '';
-  const bleed = statusText.match(/Bleed\s+(\d+)/)?.[1] ?? '0';
-  const poison = statusText.match(/Poison\s+(\d+)/)?.[1] ?? '0';
-  return { ...meta, name, hp: Number(hp), maxHp: Number(maxHp), intentText, bleed, poison };
+  const intent = section.querySelector('.kob-sts-intent p')?.textContent?.trim() ?? 'Waiting';
+  const status = section.querySelector('.kob-sts-status')?.textContent ?? '';
+  return {
+    ...meta, name, hp: Number(hp), maxHp: Number(maxHp), intent,
+    bleed: status.match(/Bleed\s+(\d+)/)?.[1] ?? '0',
+    poison: status.match(/Poison\s+(\d+)/)?.[1] ?? '0',
+  };
 }
 
-function renderEnemyCard(enemy) {
+function buildEnemyCard(enemy) {
   const card = el('article', `kob-enemy-card is-${enemy.tier}`);
   card.dataset.enemyId = enemy.id;
-  card.dataset.snapshot = [enemy.hp, enemy.maxHp, enemy.intentText, enemy.bleed, enemy.poison].join('|');
+  card.dataset.snapshot = [enemy.hp, enemy.maxHp, enemy.intent, enemy.bleed, enemy.poison].join('|');
   card.setAttribute('aria-label', `${enemy.name}, ${enemy.hp} of ${enemy.maxHp} health`);
+
   const header = el('div', 'kob-enemy-card-header');
   const title = el('div', 'kob-enemy-card-title');
   title.append(el('span', 'kob-enemy-tier', `${enemy.tier} foe`), el('h2', '', enemy.name));
   header.append(title, el('span', 'kob-enemy-crown', enemy.tier === 'boss' ? '👑' : '⚔️'));
+
   const art = el('div', 'kob-enemy-card-art');
   art.setAttribute('aria-hidden', 'true');
   art.append(el('span', 'kob-enemy-portrait', enemy.portrait), el('span', 'kob-enemy-art-glow'));
+
   const health = el('div', 'kob-enemy-health');
   const labels = el('div', 'kob-enemy-health-labels');
   labels.append(el('span', '', 'HEALTH'), el('strong', '', `${enemy.hp} / ${enemy.maxHp}`));
@@ -80,11 +87,13 @@ function renderEnemyCard(enemy) {
   fill.style.width = `${Math.max(0, Math.min(100, (enemy.hp / Math.max(1, enemy.maxHp)) * 100))}%`;
   track.append(fill);
   health.append(labels, track);
+
   const intent = el('div', 'kob-enemy-intent-card');
   intent.append(el('span', 'kob-enemy-intent-icon', '⚡'));
   const intentCopy = el('span', 'kob-enemy-intent-copy');
-  intentCopy.append(el('small', '', 'NEXT MOVE'), el('strong', '', enemy.intentText));
+  intentCopy.append(el('small', '', 'NEXT MOVE'), el('strong', '', enemy.intent));
   intent.append(intentCopy);
+
   const status = el('div', 'kob-enemy-status');
   status.append(el('span', '', `🩸 Bleed ${enemy.bleed}`), el('span', '', `☠️ Poison ${enemy.poison}`));
   card.append(header, art, health, intent, status);
@@ -93,99 +102,19 @@ function renderEnemyCard(enemy) {
 
 function enhanceEnemy(section) {
   if (!section) return null;
-  const enemy = readEnemyCard(section);
-  const snapshot = [enemy.hp, enemy.maxHp, enemy.intentText, enemy.bleed, enemy.poison].join('|');
+  const enemy = readEnemy(section);
+  const snapshot = [enemy.hp, enemy.maxHp, enemy.intent, enemy.bleed, enemy.poison].join('|');
   let card = section.querySelector('.kob-enemy-card');
   if (!card || card.dataset.snapshot !== snapshot || card.dataset.enemyId !== enemy.id) {
-    card = renderEnemyCard(enemy);
+    card = buildEnemyCard(enemy);
     section.replaceChildren(el('div', 'kob-topline', 'Opposing Beast'), card);
   }
   return card;
 }
 
-function animateCard(effect) {
-  if (!effect) return;
-  const board = document.querySelector('.kob-clean-battle');
-  const enemySection = document.querySelector('.kob-sts-enemy');
-  if (!board || !enemySection) return;
-  const enemyCard = enhanceEnemy(enemySection);
-  const overlay = el('div', `kob-combat-effect effect-${effect.animation}`);
-  overlay.setAttribute('aria-hidden', 'true');
-  overlay.append(el('span', 'kob-combat-effect-icon', effect.icon), el('strong', '', effect.label));
-  board.append(overlay);
-  window.setTimeout(() => overlay.remove(), 1000);
-  if (effect.hitsEnemy) {
-    enemyCard.classList.remove('is-hit', 'hit-bite', 'hit-slash', 'hit-poison', 'hit-gust', 'hit-arcane');
-    void enemyCard.offsetWidth;
-    enemyCard.classList.add('is-hit', `hit-${effect.animation}`);
-  }
-}
-
-function cardIdFromButton(button) {
-  const art = button.querySelector('.kob-card-art')?.style.backgroundImage ?? '';
-  const file = art.match(/\/([^/]+)\.svg/i)?.[1];
-  return file && file !== 'spell' ? file : null;
-}
-
-function effectForButton(button) {
-  const cardId = cardIdFromButton(button);
-  const type = button.querySelector('.kob-card-type')?.textContent?.trim()?.toLowerCase();
-  const effect = CARD_EFFECTS[cardId] ?? TYPE_EFFECTS[type] ?? TYPE_EFFECTS.spell;
-  return { ...effect, hitsEnemy: ['bite', 'blood-hunt', 'poison-fang', 'wind-gust', 'moon-shard'].includes(cardId) || type === 'attack' };
-}
-
-function handleClickCapture(event) {
-  const actionTarget = event.target.closest('[data-action]');
-  if (!actionTarget) return;
-  const action = actionTarget.dataset.action;
-  let cardButton = actionTarget.matches('.kob-card') ? actionTarget : null;
-  if (action === 'place-slot') cardButton = document.querySelector('.kob-card.is-selected');
-  else if (action !== 'select-card') return;
-  if (!cardButton) return;
-  const type = cardButton.querySelector('.kob-card-type')?.textContent?.trim()?.toLowerCase();
-  if (action === 'select-card' && !['attack', 'spell'].includes(type)) return;
-  const effect = effectForButton(cardButton);
-  window.clearTimeout(effectTimer);
-  effectTimer = window.setTimeout(() => animateCard(effect), 60);
-}
-
-function setupMapLayout() {
-  const grid = app.querySelector('.kob-run-map-grid');
-  if (!grid || grid.dataset.layoutPolished) return;
-  grid.dataset.layoutPolished = 'true';
-  grid.querySelectorAll('.kob-run-line').forEach((line) => {
-    const left = Number.parseFloat(line.style.left) || 0;
-    const top = Number.parseFloat(line.style.top) || 0;
-    const depth = Math.max(0, Math.round((left - 62) / 124));
-    const lane = Math.max(0, Math.round((top - 52) / 116));
-    const from = grid.querySelector(`.kob-run-node[style*="grid-column:${depth + 1};"][style*="grid-row:${lane + 1};"]`);
-    const nextDepth = depth + 1;
-    const destinations = [...grid.querySelectorAll(`.kob-run-node[style*="grid-column:${nextDepth + 1};"]`)];
-    const to = destinations.sort((a, b) => {
-      const aLane = Number.parseInt(a.style.gridRow, 10) || 1;
-      const bLane = Number.parseInt(b.style.gridRow, 10) || 1;
-      return Math.abs(aLane - (lane + 1)) - Math.abs(bLane - (lane + 1));
-    })[0];
-    if (!from || !to) return;
-    const gridRect = grid.getBoundingClientRect();
-    const fromRect = from.getBoundingClientRect();
-    const toRect = to.getBoundingClientRect();
-    const x1 = fromRect.left + fromRect.width / 2 - gridRect.left;
-    const y1 = fromRect.top + fromRect.height / 2 - gridRect.top;
-    const x2 = toRect.left + toRect.width / 2 - gridRect.left;
-    const y2 = toRect.top + toRect.height / 2 - gridRect.top;
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    line.style.left = `${x1}px`;
-    line.style.top = `${y1}px`;
-    line.style.width = `${Math.hypot(dx, dy)}px`;
-    line.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
-  });
-}
-
-function installBattleExit() {
+function addExitButton() {
   const board = app.querySelector('.kob-clean-battle');
-  if (!board || board.querySelector('.kob-battle-toolbar')) return;
+  if (!board || board.querySelector('[data-action="exit-battle"]')) return;
   const toolbar = el('div', 'kob-battle-toolbar');
   const exit = el('button', 'kob-secondary', '← Exit Battle');
   exit.type = 'button';
@@ -194,85 +123,114 @@ function installBattleExit() {
   board.prepend(toolbar);
 }
 
-function setCardsDraggable() {
-  app.querySelectorAll('.kob-sts-hand .kob-card').forEach((card) => {
-    card.draggable = true;
-  });
+function prepareBattleView() {
+  const section = app.querySelector('.kob-sts-enemy');
+  if (section) enhanceEnemy(section);
+  addExitButton();
+  app.querySelectorAll('.kob-sts-hand .kob-card').forEach((card) => { card.draggable = true; });
 }
 
-function handleDragStart(event) {
+function renderEffect(effect) {
+  const board = app.querySelector('.kob-clean-battle');
+  const enemySection = app.querySelector('.kob-sts-enemy');
+  if (!effect || !board || !enemySection) return;
+  const enemyCard = enhanceEnemy(enemySection);
+  const overlay = el('div', `kob-combat-effect effect-${effect.animation}`);
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.append(el('span', 'kob-combat-effect-icon', effect.icon), el('strong', '', effect.label));
+  board.append(overlay);
+  window.setTimeout(() => overlay.remove(), 1000);
+  if (effect.hitsEnemy && enemyCard) {
+    enemyCard.classList.remove('is-hit', 'hit-bite', 'hit-slash', 'hit-poison', 'hit-gust', 'hit-arcane');
+    void enemyCard.offsetWidth;
+    enemyCard.classList.add('is-hit', `hit-${effect.animation}`);
+  }
+}
+
+function effectForButton(button) {
+  const art = button.querySelector('.kob-card-art')?.style.backgroundImage ?? '';
+  const cardId = art.match(/\/([^/]+)\.svg/i)?.[1];
+  const type = button.querySelector('.kob-card-type')?.textContent?.trim()?.toLowerCase();
+  const effect = CARD_EFFECTS[cardId] ?? TYPE_EFFECTS[type] ?? TYPE_EFFECTS.spell;
+  const hitsEnemy = ['bite', 'blood-hunt', 'poison-fang', 'wind-gust', 'moon-shard'].includes(cardId) || type === 'attack';
+  return { ...effect, hitsEnemy };
+}
+
+function handleClickCapture(event) {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  let card = target.matches('.kob-card') ? target : null;
+  if (target.dataset.action === 'place-slot') card = app.querySelector('.kob-card.is-selected');
+  else if (target.dataset.action !== 'select-card') return;
+  if (!card) return;
+  const type = card.querySelector('.kob-card-type')?.textContent?.trim()?.toLowerCase();
+  if (target.dataset.action === 'select-card' && !['attack', 'spell'].includes(type)) return;
+  const effect = effectForButton(card);
+  window.clearTimeout(effectTimer);
+  effectTimer = window.setTimeout(() => renderEffect(effect), 60);
+}
+
+function onDragStart(event) {
   const card = event.target.closest('.kob-sts-hand .kob-card');
-  if (!card || card.classList.contains('is-disabled')) return;
-  dragCardIndex = Number(card.dataset.index);
+  if (!card || card.classList.contains('is-disabled')) { event.preventDefault(); return; }
+  draggedCardIndex = Number(card.dataset.index);
   card.classList.add('is-dragging');
-  event.dataTransfer?.setData('text/plain', String(dragCardIndex));
+  event.dataTransfer?.setData('text/plain', String(draggedCardIndex));
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 }
 
-function handleDragEnd(event) {
+function onDragEnd(event) {
   event.target.closest('.kob-card')?.classList.remove('is-dragging');
-  app.querySelectorAll('.is-drop-target').forEach((target) => target.classList.remove('is-drop-target'));
-  dragCardIndex = null;
+  app.querySelectorAll('.is-drop-target').forEach((node) => node.classList.remove('is-drop-target'));
+  draggedCardIndex = null;
 }
 
-function handleDragOver(event) {
+function onDragOver(event) {
   const slot = event.target.closest('.kob-sts-unit');
   const enemy = event.target.closest('.kob-sts-enemy');
   if (!slot && !enemy) return;
   event.preventDefault();
   (slot ?? enemy).classList.add('is-drop-target');
-  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
 }
 
-function handleDragLeave(event) {
+function onDragLeave(event) {
   const zone = event.target.closest('.kob-sts-unit, .kob-sts-enemy');
   if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('is-drop-target');
 }
 
-function handleDrop(event) {
+function onDrop(event) {
   const slot = event.target.closest('.kob-sts-unit');
   const enemy = event.target.closest('.kob-sts-enemy');
-  if ((!slot && !enemy) || dragCardIndex == null) return;
+  if ((!slot && !enemy) || draggedCardIndex == null) return;
   event.preventDefault();
-  const card = app.querySelector(`.kob-sts-hand .kob-card[data-index="${dragCardIndex}"]`);
-  const cardType = card?.querySelector('.kob-card-type')?.textContent?.trim()?.toLowerCase();
+  const card = app.querySelector(`.kob-sts-hand .kob-card[data-index="${draggedCardIndex}"]`);
   if (!card || card.classList.contains('is-disabled')) return;
-
+  const type = card.querySelector('.kob-card-type')?.textContent?.trim()?.toLowerCase();
   if (slot) {
-    const isOccupied = !slot.classList.contains('kob-slot-empty');
-    if ((cardType === 'companion' && isOccupied) || (cardType === 'equipment' && !isOccupied)) return;
+    const occupied = !slot.classList.contains('kob-slot-empty');
+    if ((type === 'companion' && occupied) || (type === 'equipment' && !occupied)) return;
     card.click();
-    window.setTimeout(() => {
-      app.querySelector(`.kob-sts-unit[data-slot="${slot.dataset.slot}"]`)?.click();
-    }, 0);
-  } else if (cardType === 'attack' || cardType === 'spell') {
+    window.setTimeout(() => app.querySelector(`.kob-sts-unit[data-slot="${slot.dataset.slot}"]`)?.click(), 0);
+  } else if (type === 'attack' || type === 'spell') {
     card.click();
   }
 }
 
-const app = document.querySelector('#app');
-if (app) {
-  app.addEventListener('click', handleClickCapture, true);
-  app.addEventListener('dragstart', handleDragStart);
-  app.addEventListener('dragend', handleDragEnd);
-  app.addEventListener('dragover', handleDragOver);
-  app.addEventListener('dragleave', handleDragLeave);
-  app.addEventListener('drop', handleDrop);
-  const observer = new MutationObserver(() => {
-    const enemySection = app.querySelector('.kob-sts-enemy');
-    if (enemySection && !enemySection.querySelector('.kob-enemy-card')) enhanceEnemy(enemySection);
-    setupMapLayout();
-    installBattleExit();
-    setCardsDraggable();
+function scheduleEnhancements() {
+  if (enhancementFrame != null) return;
+  enhancementFrame = window.requestAnimationFrame(() => {
+    enhancementFrame = null;
+    prepareBattleView();
   });
-  observer.observe(app, { childList: true, subtree: true });
-  renderEnhancements();
 }
 
-function renderEnhancements() {
-  const enemySection = app.querySelector('.kob-sts-enemy');
-  if (enemySection && !enemySection.querySelector('.kob-enemy-card')) enhanceEnemy(enemySection);
-  setupMapLayout();
-  installBattleExit();
-  setCardsDraggable();
+if (app) {
+  app.addEventListener('click', handleClickCapture, true);
+  app.addEventListener('dragstart', onDragStart);
+  app.addEventListener('dragend', onDragEnd);
+  app.addEventListener('dragover', onDragOver);
+  app.addEventListener('dragleave', onDragLeave);
+  app.addEventListener('drop', onDrop);
+  new MutationObserver(scheduleEnhancements).observe(app, { childList: true, subtree: true });
+  scheduleEnhancements();
 }
