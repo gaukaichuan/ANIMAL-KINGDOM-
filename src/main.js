@@ -309,6 +309,12 @@ app.addEventListener('click', (event) => {
 
     handleBattlePlay(selected, slot);
   }
+  if (action === 'exit-battle') {
+    if (!state.run || state.screen !== 'battle') return;
+    const run = { ...state.run, battle: null };
+    setState({ ...state, screen: 'map', run, ui: { ...state.ui, selectedCardIndex: null, message: 'Battle abandoned. Choose your route.' } });
+    return;
+  }
   if (action === 'end-turn') {
     finishBattle(endTurn(state.run.battle));
   }

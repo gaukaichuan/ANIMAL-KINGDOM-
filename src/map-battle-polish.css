@@ -1,0 +1,54 @@
+/* Give route nodes room to breathe across five map depths. */
+.kob-run-layout {
+  grid-template-columns: minmax(155px, 0.72fr) minmax(0, 3fr) minmax(170px, 0.78fr);
+  gap: 14px;
+}
+
+.kob-run-side-card,
+.kob-run-board-card { min-width: 0; }
+
+.kob-run-map-grid {
+  min-height: 390px;
+  grid-template-columns: repeat(5, minmax(112px, 1fr));
+  grid-template-rows: repeat(3, minmax(112px, auto));
+  gap: 10px;
+  overflow: visible;
+}
+
+.kob-run-node {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+
+.kob-run-node-head { align-items: flex-start; }
+.kob-run-node-head strong { word-break: normal; }
+.kob-run-node-icon { flex: 0 0 32px; }
+.kob-run-node .kob-primary { white-space: nowrap; }
+
+.kob-run-map-lines { z-index: 0; overflow: visible; }
+.kob-run-line { height: 4px; z-index: 0; }
+
+.kob-clean-battle { gap: 14px; }
+.kob-battle-toolbar { display: flex; justify-content: flex-start; }
+.kob-battle-toolbar .kob-secondary { border: 1px solid rgba(255, 238, 197, .2); }
+.kob-card[draggable="true"] { cursor: grab; touch-action: none; }
+.kob-card.is-dragging { opacity: .48; cursor: grabbing; }
+.kob-sts-unit.is-drop-target,
+.kob-sts-enemy.is-drop-target { outline: 2px dashed #f1d176; outline-offset: 4px; }
+.kob-sts-hand { position: relative; }
+.kob-sts-hand::after { content: "Drag attacks to the enemy; companions or equipment to an open ally slot"; display: block; color: #dcca97; font-size: .82rem; }
+
+@media (max-width: 1050px) {
+  .kob-run-layout { grid-template-columns: minmax(130px, .7fr) minmax(0, 2.4fr) minmax(145px, .75fr); gap: 10px; }
+  .kob-run-map-grid { grid-template-columns: repeat(5, minmax(96px, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .kob-run-layout { grid-template-columns: minmax(0, 1fr); }
+  .kob-run-map-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; min-height: 0; }
+  .kob-run-node { grid-column: auto !important; grid-row: auto !important; }
+  .kob-run-map-lines { display: none; }
+  .kob-run-buffs { justify-content: flex-start; }
+}
