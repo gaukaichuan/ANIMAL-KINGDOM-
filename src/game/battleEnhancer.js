@@ -169,9 +169,15 @@ if (app) {
   app.addEventListener('click', handlePlayClick, true);
   const observer = new MutationObserver(() => {
     const enemySection = app.querySelector('.kob-sts-enemy');
-    if (enemySection) enhanceEnemy(enemySection);
+    // Rendering the enemy card mutates this subtree too. Ignore that mutation,
+    // otherwise the observer repeatedly parses the card's heading as source HTML.
+    if (enemySection && !enemySection.querySelector('.kob-enemy-card')) {
+      enhanceEnemy(enemySection);
+    }
   });
   observer.observe(app, { childList: true, subtree: true });
   const initialEnemySection = app.querySelector('.kob-sts-enemy');
-  if (initialEnemySection) enhanceEnemy(initialEnemySection);
+  if (initialEnemySection && !initialEnemySection.querySelector('.kob-enemy-card')) {
+    enhanceEnemy(initialEnemySection);
+  }
 }
