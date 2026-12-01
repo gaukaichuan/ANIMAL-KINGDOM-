@@ -154,10 +154,7 @@ function openAndRevealShopPack(item, profileAfterSpend) {
       ...state.ui,
       hubTab: 'shop',
       shopOddsItemId: null,
-      shopReveal: {
-        title: item.name,
-        cards: opened.cards,
-      },
+      shopReveal: { title: item.name, cards: opened.cards },
       message: `Opened ${item.name}: ${foundNames}.`,
     },
   });
@@ -165,23 +162,22 @@ function openAndRevealShopPack(item, profileAfterSpend) {
 
 app.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
-  if (!target) {
+  if (!target) return;
+  const action = target.dataset.action;
+
+  // Handle exit before other actions so it always leaves battle cleanly.
+  if (action === 'exit-battle') {
+    if (state.run && state.screen === 'battle') {
+      const run = { ...state.run, battle: null };
+      setState({ ...state, screen: 'map', run, ui: { ...state.ui, selectedCardIndex: null, message: 'Battle abandoned. Choose your route.' } });
+    }
     return;
   }
 
-  const action = target.dataset.action;
-
-  if (action === 'goto-menu') {
-    setState({ ...state, screen: 'menu' });
-  }
-  if (action === 'hub-tab') {
-    setState({ ...state, screen: 'hub', ui: { ...state.ui, hubTab: target.dataset.tab } });
-  }
+  if (action === 'goto-menu') setState({ ...state, screen: 'menu' });
+  if (action === 'hub-tab') setState({ ...state, screen: 'hub', ui: { ...state.ui, hubTab: target.dataset.tab } });
   if (action === 'select-hub-leader') {
-    const profile = {
-      ...state.profile,
-      selectedLeaderId: target.dataset.id,
-    };
+    const profile = { ...state.profile, selectedLeaderId: target.dataset.id };
     setState({ ...state, screen: 'hub', profile, ui: { ...state.ui, hubTab: 'home', message: `Selected ${state.leaders.find((leader) => leader.id === target.dataset.id)?.name}.` } });
   }
   if (action === 'start-expedition') {
@@ -190,14 +186,8 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'choose-run-modifier') {
     const modifier = getRunModifierById(target.dataset.id);
-    if (!modifier || !state.run) {
-      return;
-    }
-    const run = {
-      ...state.run,
-      modifier,
-      availableModifiers: [],
-    };
+    if (!modifier || !state.run) return;
+    const run = { ...state.run, modifier, availableModifiers: [] };
     setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: `${modifier.name} is active for this expedition.` } });
   }
   if (action === 'add-deck-card') {
@@ -210,10 +200,7 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'buy-shop-item') {
     const item = getShopItem(target.dataset.item, state.profile);
-    if (!item) {
-      return;
-    }
-
+    if (!item) return;
     if (item.kind === 'pack') {
       const profileAfterSpend = spendProfileCurrency(state.profile, item.currency, item.price);
       if (!profileAfterSpend) {
@@ -223,7 +210,6 @@ app.addEventListener('click', (event) => {
       openAndRevealShopPack(item, profileAfterSpend);
       return;
     }
-
     if (item.id === 'moon-shard') {
       const profileAfterSpend = spendProfileCurrency(state.profile, 'gold', item.price);
       if (!profileAfterSpend) {
@@ -234,19 +220,16 @@ app.addEventListener('click', (event) => {
       setState({ ...state, profile, ui: { ...state.ui, hubTab: 'shop', message: 'Bought Moon Shard.' } });
       return;
     }
-
     if (item.kind === 'relic') {
       if (profileHasRelic(state.profile, item.id)) {
         setState({ ...state, ui: { ...state.ui, hubTab: 'shop', message: `${item.name} is already in your relic collection.` } });
         return;
       }
-
       const profileAfterSpend = spendProfileCurrency(state.profile, 'gold', item.price);
       if (!profileAfterSpend) {
         setState({ ...state, ui: { ...state.ui, hubTab: 'shop', message: 'Not enough gold.' } });
         return;
       }
-
       const profile = normalizeProfile({
         ...profileAfterSpend,
         relics: [...profileAfterSpend.relics, item.id],
@@ -256,71 +239,38 @@ app.addEventListener('click', (event) => {
       return;
     }
   }
-  if (action === 'show-pack-odds') {
-    setState({ ...state, ui: { ...state.ui, hubTab: 'shop', shopOddsItemId: target.dataset.item } });
-  }
-  if (action === 'hide-pack-odds') {
-    setState({ ...state, ui: { ...state.ui, hubTab: 'shop', shopOddsItemId: null } });
-  }
-  if (action === 'close-shop-reveal') {
-    setState({ ...state, ui: { ...state.ui, hubTab: 'shop', shopReveal: null } });
-  }
-  if (action === 'view-shop-collection') {
-    setState({ ...state, ui: { ...state.ui, hubTab: 'collection', shopReveal: null, message: 'Newest cards added to your inventory.' } });
-  }
-  if (action === 'goto-leaders') {
-    setState({ ...state, screen: 'leaders' });
-  }
+  if (action === 'show-pack-odds') setState({ ...state, ui: { ...state.ui, hubTab: 'shop', shopOddsItemId: target.dataset.item } });
+  if (action === 'hide-pack-odds') setState({ ...state, ui: { ...state.ui, hubTab: 'shop', shopOddsItemId: null } });
+  if (action === 'close-shop-reveal') setState({ ...state, ui: { ...state.ui, hubTab: 'shop', shopReveal: null } });
+  if (action === 'view-shop-collection') setState({ ...state, ui: { ...state.ui, hubTab: 'collection', shopReveal: null, message: 'Newest cards added to your inventory.' } });
+  if (action === 'goto-leaders') setState({ ...state, screen: 'leaders' });
   if (action === 'pick-leader') {
     const run = createRunFromLeader(target.dataset.id);
     setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: 'Choose a run modifier.' } });
   }
-  if (action === 'choose-node') {
-    enterNode(Number(target.dataset.id));
-  }
+  if (action === 'choose-node') enterNode(Number(target.dataset.id));
   if (action === 'select-card') {
     const index = Number(target.dataset.index);
-    const cardId = state.run.battle.hand[index];
+    const cardId = state.run?.battle?.hand[index];
     const card = cardId ? getCard(cardId) : null;
-
     if (card && (card.type === 'attack' || card.type === 'spell') && card.type !== 'equipment') {
       handleBattlePlay(index);
       return;
     }
-
     setState({ ...state, ui: { ...state.ui, selectedCardIndex: index } });
   }
   if (action === 'place-slot') {
     const selected = state.ui.selectedCardIndex;
-    if (selected == null) {
-      return;
-    }
+    if (selected == null) return;
     const slot = Number(target.dataset.slot);
-    const cardId = state.run.battle.hand[selected];
-    const card = getCard(cardId);
-    const ally = state.run.battle.allies[slot];
-
-    if (card.type === 'companion' && ally) {
-      return;
-    }
-    if (card.type === 'equipment' && !ally) {
-      return;
-    }
-
+    const cardId = state.run?.battle?.hand[selected];
+    const card = cardId ? getCard(cardId) : null;
+    const ally = state.run?.battle?.allies[slot];
+    if (!card || (card.type === 'companion' && ally) || (card.type === 'equipment' && !ally)) return;
     handleBattlePlay(selected, slot);
   }
-  if (action === 'exit-battle') {
-    if (!state.run || state.screen !== 'battle') return;
-    const run = { ...state.run, battle: null };
-    setState({ ...state, screen: 'map', run, ui: { ...state.ui, selectedCardIndex: null, message: 'Battle abandoned. Choose your route.' } });
-    return;
-  }
-  if (action === 'end-turn') {
-    finishBattle(endTurn(state.run.battle));
-  }
-  if (action === 'auto-turn') {
-    finishBattle(runAutoTurn({ ...state.run.battle, mode: 'auto' }));
-  }
+  if (action === 'end-turn') finishBattle(endTurn(state.run.battle));
+  if (action === 'auto-turn') finishBattle(runAutoTurn({ ...state.run.battle, mode: 'auto' }));
   if (action === 'toggle-mode') {
     const battle = {
       ...state.run.battle,
@@ -352,9 +302,7 @@ app.addEventListener('click', (event) => {
     }
     setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: 'Reward skipped.' } });
   }
-  if (action === 'restart') {
-    setState({ ...createInitialAppState(), profile: loadProfile() });
-  }
+  if (action === 'restart') setState({ ...createInitialAppState(), profile: loadProfile() });
 });
 
 render();
