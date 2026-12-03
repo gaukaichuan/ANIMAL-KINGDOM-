@@ -1,5 +1,4 @@
-import { createBattleState, endTurn, playCard, runAutoTurn } from './game/engine.js';
-import { getRewardPool } from './game/data/cards.js';
+import { attackWithAlly, createBattleState, endTurn, playCard, runAutoTurn } from './game/engine.js';
 import { getCard } from './game/data/cards.js';
 import { getRunModifierById } from './game/data/modifiers.js';
 import { getShopItem, openShopPack } from './game/data/shop.js';
@@ -60,15 +59,17 @@ function setState(nextState) {
 function enterNode(nodeId) {
   const run = { ...state.run };
   const node = getNodeById(run.map, nodeId);
-  run.currentNodeId = nodeId;
-  run.visitedNodeIds = [...run.visitedNodeIds, nodeId];
-  run.availableNodeIds = node.next;
 
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') {
+    run.currentNodeId = nodeId;
     run.battle = createBattleState(run, node.enemyId);
     setState({ ...state, screen: 'battle', run, ui: { ...state.ui, selectedCardIndex: null } });
     return;
   }
+
+  run.currentNodeId = nodeId;
+  run.visitedNodeIds = [...run.visitedNodeIds, nodeId];
+  run.availableNodeIds = node.next;
 
   if (node.type === 'campfire') {
     const healAmount = 12 + (profileHasRelic(state.profile, 'camp-ember') ? 5 : 0);
@@ -78,7 +79,11 @@ function enterNode(nodeId) {
   }
 
   if (node.type === 'shop') {
-    run.gold = Math.max(0, run.gold - 10);
+    if (run.gold < 10) {
+      setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: 'Not enough gold to enter Root Market.' } });
+      return;
+    }
+    run.gold -= 10;
     run.deck = [...run.deck, 'moon-shard'];
     setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: 'Root Market sold you a Moon Shard for 10 gold.' } });
     return;
@@ -103,7 +108,10 @@ function finishBattle(updatedBattle) {
     run.upgradedRewardPending = run.modifier?.id === 'lucky-wind' ? true : run.upgradedRewardPending;
     run.battle = null;
     run.wave = (run.wave ?? 1) + 1;
-    if (getNodeById(run.map, run.currentNodeId)?.type === 'boss') {
+    const node = getNodeById(run.map, run.currentNodeId);
+    if (!run.visitedNodeIds.includes(run.currentNodeId)) run.visitedNodeIds = [...run.visitedNodeIds, run.currentNodeId];
+    run.availableNodeIds = node?.next ?? [];
+    if (node?.type === 'boss') {
       run.result = 'victory';
       run.pendingHubReturn = true;
       setState({ ...state, screen: 'rewards', run, ui: { ...state.ui, selectedCardIndex: null, message: 'Boss defeated. Claim your final reward.' } });
@@ -142,9 +150,7 @@ function render() {
 }
 
 function openAndRevealShopPack(item, profileAfterSpend) {
-  const opened = item.id === 'pack'
-    ? { cards: [getRewardPool()[Math.floor(Math.random() * getRewardPool().length)]], name: item.name }
-    : openShopPack(item.id);
+  const opened = openShopPack(item.id);
   const profile = applyProfileReward(profileAfterSpend, { gold: 0, cards: opened.cards });
   const foundNames = opened.cards.map((cardId) => getCard(cardId).name).join(', ');
   setState({
@@ -165,11 +171,10 @@ app.addEventListener('click', (event) => {
   if (!target) return;
   const action = target.dataset.action;
 
-  // Handle exit before other actions so it always leaves battle cleanly.
   if (action === 'exit-battle') {
     if (state.run && state.screen === 'battle') {
       const run = { ...state.run, battle: null };
-      setState({ ...state, screen: 'map', run, ui: { ...state.ui, selectedCardIndex: null, message: 'Battle abandoned. Choose your route.' } });
+      setState({ ...state, screen: 'map', run, ui: { ...state.ui, selectedCardIndex: null, message: 'Battle abandoned. The node remains available.' } });
     }
     return;
   }
@@ -196,7 +201,7 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'remove-deck-card') {
     const profile = removeCardFromDeck(state.profile, state.profile.selectedLeaderId, Number(target.dataset.index));
-    setState({ ...state, profile, ui: { ...state.ui, hubTab: 'deck', message: 'Card removed from deck.' } });
+    setState({ ...state, profile, ui: { ...state.ui, hubTab: 'deck', message: profile === state.profile ? 'Deck must contain at least 8 cards.' : 'Card removed from deck.' } });
   }
   if (action === 'buy-shop-item') {
     const item = getShopItem(target.dataset.item, state.profile);
@@ -261,8 +266,12 @@ app.addEventListener('click', (event) => {
   }
   if (action === 'place-slot') {
     const selected = state.ui.selectedCardIndex;
-    if (selected == null) return;
     const slot = Number(target.dataset.slot);
+    if (selected == null) {
+      const updatedBattle = attackWithAlly(state.run.battle, slot);
+      finishBattle(updatedBattle);
+      return;
+    }
     const cardId = state.run?.battle?.hand[selected];
     const card = cardId ? getCard(cardId) : null;
     const ally = state.run?.battle?.allies[slot];

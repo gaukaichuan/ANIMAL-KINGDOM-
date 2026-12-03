@@ -74,8 +74,14 @@ function triggerSpellSynergies(battle, card) {
   let next = clone(battle);
   const isTrick = ['illusion', 'confuse', 'pickpocket'].includes(card.id);
   if (card.type === 'spell') {
-    next.wisdom = (next.wisdom ?? 0) + next.allies.filter((ally) => ally?.cardId === 'owl-sage').length;
-    if (Math.floor((next.wisdom ?? 0) / 5) > Math.floor(((next.wisdom ?? 0) - 1) / 5)) next.energy = Math.min(next.maxEnergy + 1, next.energy + 1);
+    const owlCount = next.allies.filter((ally) => ally?.cardId === 'owl-sage').length;
+    if (owlCount > 0) {
+      const previousWisdom = next.wisdom ?? 0;
+      next.wisdom = previousWisdom + owlCount;
+      if (Math.floor(next.wisdom / 5) > Math.floor(previousWisdom / 5)) {
+        next.energy = Math.min(next.maxEnergy + 1, next.energy + 1);
+      }
+    }
   }
   if (isTrick) next = damageEnemy(next, next.allies.filter((ally) => ally?.cardId === 'fox-elder').length * 4);
   return recalcAllies(next);
@@ -141,8 +147,6 @@ function resolveCardEffect(battle, card, options = {}) {
   return recalcAllies(next);
 }
 
-// Allied attacks are now explicit player actions. Full Moon remains the one card
-// effect that can command all wolves to attack immediately.
 function resolveAlliedAttacks(battle, immediate = false) {
   let next = clone(battle);
   next.allies.forEach((ally, index) => {
@@ -163,6 +167,10 @@ function resolveEnemyStatuses(battle) {
   let next = clone(battle);
   if (next.enemy.poison) { next.enemy.hp -= next.enemy.poison; next.enemy.poison = Math.max(0, next.enemy.poison - 1); }
   if (next.enemy.bleed) next.enemy.hp -= next.enemy.bleed;
+  if (next.runLeaderPoison) {
+    next.runLeaderHp -= next.runLeaderPoison;
+    next.runLeaderPoison = Math.max(0, next.runLeaderPoison - 1);
+  }
   return next;
 }
 function resolveEnemyAttack(battle) {
@@ -180,6 +188,9 @@ function resolveEnemyAttack(battle) {
     const armorSpent = Math.min(next.runLeaderArmor ?? 0, damage);
     next.runLeaderArmor = Math.max(0, (next.runLeaderArmor ?? 0) - armorSpent);
     next.runLeaderHp -= damage - armorSpent;
+  }
+  if (next.enemy.intent.poison) {
+    next.runLeaderPoison = (next.runLeaderPoison ?? 0) + next.enemy.intent.poison;
   }
   next.turn += 1;
   next.enemy.intent = getIntent(next.enemy, next.turn);
@@ -199,6 +210,7 @@ export function createBattleState(run, enemyId) {
     enemy: { ...clone(enemyBase), hp: Math.ceil(enemyBase.hp * enemyHpModifier), maxHp: Math.ceil(enemyBase.hp * enemyHpModifier), armor: 0, poison: 0, bleed: 0, intent: getIntent(enemyBase, 1) },
     leaderId: run.leader.id, leaderName: run.leader.name, biome: run.biome,
     runLeaderHp: run.leader.hp, maxLeaderHp: run.leader.maxHp, runLeaderArmor: leaderArmor,
+    runLeaderPoison: 0,
     drawPile: run.deck.slice(), discardPile: [], hand: [], allies: [null, null, null],
     energy: 3 + extraEnergy, maxEnergy: 3 + extraEnergy, turn: 1, wisdom: 0,
     mode: 'manual', result: null, rewards: [], message: 'Play your first card.',
@@ -269,6 +281,10 @@ export function runAutoTurn(battle) {
     const pick = summon ?? attack ?? spell;
     if (!pick) break;
     next = playCard(next, pick.index, openSlot >= 0 ? { slot: openSlot } : {});
+  }
+  for (let slot = 0; slot < next.allies.length; slot += 1) {
+    if (next.enemy.hp <= 0) break;
+    next = attackWithAlly(next, slot);
   }
   return endTurn(next);
 }
