@@ -97,7 +97,7 @@ export function addCardToDeck(profile, leaderId, cardId) {
 export function removeCardFromDeck(profile, leaderId, index) {
   const next = clone(profile);
   const currentDeck = next.decksByLeader[leaderId] ?? [];
-  if (index < 0 || index >= currentDeck.length) {
+  if (index < 0 || index >= currentDeck.length || currentDeck.length <= 8) {
     return profile;
   }
   next.decksByLeader[leaderId] = currentDeck.filter((_, entryIndex) => entryIndex !== index);
