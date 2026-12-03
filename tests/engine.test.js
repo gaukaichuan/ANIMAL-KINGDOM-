@@ -33,12 +33,19 @@ test('playing a companion card places it into the chosen open slot', () => {
 test('an ally can attack once per turn', () => {
   const run = createRunFromLeader('wolf-alpha');
   const battle = createBattleState(run, 'boar-brute');
-  battle.allies[0] = { cardId: 'young-wolf', name: 'Young Wolf', tribe: 'wolf', attack: 2, hp: 5, maxHp: 5, armor: 0, temporaryAttack: 0, hasAttacked: false };
+  battle.allies[0] = { cardId: 'young-wolf', name: 'Young Wolf', tribe: 'wolf', attack: 2, hp: 50, maxHp: 50, armor: 0, temporaryAttack: 0, hasAttacked: false };
   const enemyHp = battle.enemy.hp;
   const attacked = attackWithAlly(battle, 0);
   assert.equal(attacked.enemy.hp, enemyHp - 2);
   assert.equal(attacked.allies[0].hasAttacked, true);
   assert.equal(attackWithAlly(attacked, 0).message, 'Young Wolf has already attacked this turn.');
+});
+
+test('allies attack automatically at the end of a manual turn', () => {
+  const battle = createBattleState(createRunFromLeader('wolf-alpha'), 'boar-brute');
+  battle.allies[0] = { cardId: 'young-wolf', name: 'Young Wolf', tribe: 'wolf', attack: 2, hp: 50, maxHp: 50, armor: 0, temporaryAttack: 0, hasAttacked: false };
+  const ended = endTurn(battle);
+  assert.equal(ended.enemy.hp, battle.enemy.hp - 2);
 });
 
 test('auto turn fills empty slots and attacks existing allies', () => {
@@ -77,11 +84,12 @@ test('opening a premium pack spends gems and grants multiple cards', () => {
   assert.equal(opened.price, 80);
 });
 
-test('opening the basic beast pack uses the weighted pack opener', () => {
+test('opening the basic beast pack uses its advertised weighted odds', () => {
   const opened = openShopPack('pack', () => 0.01);
   assert.equal(opened.cards.length, 1);
   assert.equal(opened.currency, 'gold');
   assert.equal(opened.price, 150);
+  assert.equal(opened.odds.common, 72);
 });
 
 test('opening a mythic pack exposes rarity odds metadata', () => {
@@ -128,9 +136,8 @@ test('cursed woods increases enemy hp for the run', () => {
   assert.equal(battle.enemy.maxHp, Math.ceil(34 * 1.1));
 });
 
-test('spells do not grant wisdom energy without an Owl Sage', () => {
-  const run = createRunFromLeader('wolf-alpha');
-  let battle = createBattleState(run, 'boar-brute');
+test('spells do not grant energy without an Owl Sage', () => {
+  let battle = createBattleState(createRunFromLeader('wolf-alpha'), 'boar-brute');
   battle.hand = ['moon-shard'];
   battle.discardPile = [];
   battle.energy = 3;
@@ -139,21 +146,28 @@ test('spells do not grant wisdom energy without an Owl Sage', () => {
   assert.equal(battle.energy, 2);
 });
 
-test('poison intent applies poison to the leader', () => {
-  const run = createRunFromLeader('wolf-alpha');
-  let battle = createBattleState(run, 'snake-charmer');
+test('poison intent poisons the leader when no ally intercepts the attack', () => {
+  let battle = createBattleState(createRunFromLeader('wolf-alpha'), 'snake-charmer');
   battle.enemy.intent = { label: 'Poison Spit', value: 6, poison: 2 };
   battle = endTurn(battle);
   assert.equal(battle.runLeaderPoison, 2);
+  const hpAfterHit = battle.runLeaderHp;
   battle = endTurn(battle);
-  assert.equal(battle.runLeaderHp, 52);
+  assert.equal(battle.runLeaderHp, hpAfterHit - 2 - battle.enemy.intents[0].value);
+});
+
+test('poison intent does not poison the leader when an ally takes the hit', () => {
+  let battle = createBattleState(createRunFromLeader('wolf-alpha'), 'snake-charmer');
+  battle.enemy.intent = { label: 'Poison Spit', value: 6, poison: 2 };
+  battle.allies[0] = { cardId: 'young-wolf', name: 'Young Wolf', tribe: 'wolf', attack: 2, hp: 50, maxHp: 50, armor: 0, temporaryAttack: 0, hasAttacked: false };
+  battle = endTurn(battle);
+  assert.equal(battle.runLeaderPoison, 0);
+  assert.equal(battle.allies[0].hp, 44);
 });
 
 test('deck removal never reduces a deck below eight cards', () => {
   const profile = createDefaultProfile();
-  for (let i = profile.decksByLeader['wolf-alpha'].length - 1; i >= 8; i -= 1) {
-    profile.decksByLeader['wolf-alpha'].pop();
-  }
+  profile.decksByLeader['wolf-alpha'] = profile.decksByLeader['wolf-alpha'].slice(0, 8);
   const result = removeCardFromDeck(profile, 'wolf-alpha', 0);
   assert.equal(result, profile);
   assert.equal(result.decksByLeader['wolf-alpha'].length, 8);

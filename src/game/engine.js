@@ -188,9 +188,9 @@ function resolveEnemyAttack(battle) {
     const armorSpent = Math.min(next.runLeaderArmor ?? 0, damage);
     next.runLeaderArmor = Math.max(0, (next.runLeaderArmor ?? 0) - armorSpent);
     next.runLeaderHp -= damage - armorSpent;
-  }
-  if (next.enemy.intent.poison) {
-    next.runLeaderPoison = (next.runLeaderPoison ?? 0) + next.enemy.intent.poison;
+    if (next.enemy.intent.poison) {
+      next.runLeaderPoison = (next.runLeaderPoison ?? 0) + next.enemy.intent.poison;
+    }
   }
   next.turn += 1;
   next.enemy.intent = getIntent(next.enemy, next.turn);
@@ -250,6 +250,7 @@ export function attackWithAlly(battle, slot) {
 
 export function endTurn(battle) {
   let next = clone(battle);
+  next = resolveAlliedAttacks(next);
   next = resolveEnemyStatuses(next);
   if (next.enemy.hp > 0) next = resolveEnemyAttack(next);
   next.energy = next.maxEnergy;

@@ -59,11 +59,17 @@ function setState(nextState) {
 function enterNode(nodeId) {
   const run = { ...state.run };
   const node = getNodeById(run.map, nodeId);
+  if (!node || !run.availableNodeIds.includes(nodeId)) return;
 
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') {
     run.currentNodeId = nodeId;
     run.battle = createBattleState(run, node.enemyId);
     setState({ ...state, screen: 'battle', run, ui: { ...state.ui, selectedCardIndex: null } });
+    return;
+  }
+
+  if (node.type === 'shop' && run.gold < 10) {
+    setState({ ...state, screen: 'map', ui: { ...state.ui, message: 'Not enough gold to enter Root Market.' } });
     return;
   }
 
@@ -79,10 +85,6 @@ function enterNode(nodeId) {
   }
 
   if (node.type === 'shop') {
-    if (run.gold < 10) {
-      setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: 'Not enough gold to enter Root Market.' } });
-      return;
-    }
     run.gold -= 10;
     run.deck = [...run.deck, 'moon-shard'];
     setState({ ...state, screen: 'map', run, ui: { ...state.ui, message: 'Root Market sold you a Moon Shard for 10 gold.' } });

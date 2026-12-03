@@ -121,17 +121,11 @@ function createRelicShopItem(relic, profile) {
 function rollRarity(odds, random = Math.random) {
   const roll = random() * 100;
   let threshold = odds.common;
-  if (roll < threshold) {
-    return 'common';
-  }
+  if (roll < threshold) return 'common';
   threshold += odds.rare;
-  if (roll < threshold) {
-    return 'rare';
-  }
+  if (roll < threshold) return 'rare';
   threshold += odds.epic;
-  if (roll < threshold) {
-    return 'epic';
-  }
+  if (roll < threshold) return 'epic';
   return 'legendary';
 }
 
